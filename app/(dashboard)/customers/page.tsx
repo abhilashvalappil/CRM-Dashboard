@@ -4,6 +4,8 @@ import React, { useRef, useCallback, Suspense } from "react";
 import { Plus, Download, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomerTable } from "@/features/customers/components/customer-table";
+import { CustomerTableSkeleton } from "@/features/customers/components/customer-table-skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Customers Page View
@@ -54,10 +56,27 @@ export default function CustomersPage() {
       {/* Responsive Customer Table Component wrapped in Suspense for useSearchParams */}
       <Suspense
         fallback={
-          <div className="flex h-64 w-full items-center justify-center rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span>Loading customer database...</span>
+          <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm animate-in fade-in duration-200">
+            <div className="flex items-center justify-between p-4 border-b border-border bg-card">
+              <Skeleton className="h-9 w-72 rounded-lg" />
+              <Skeleton className="h-9 w-32 rounded-lg" />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-foreground">
+                <thead className="bg-muted/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
+                  <tr>
+                    <th className="w-10 px-3 py-3.5" />
+                    <th className="px-6 py-3.5">Name</th>
+                    <th className="px-6 py-3.5">Email</th>
+                    <th className="px-6 py-3.5">Phone</th>
+                    <th className="px-6 py-3.5">Company</th>
+                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5">Last Contact Date</th>
+                    <th className="px-6 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <CustomerTableSkeleton rowCount={5} />
+              </table>
             </div>
           </div>
         }

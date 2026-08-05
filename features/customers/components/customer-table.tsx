@@ -38,6 +38,10 @@ import { CustomerDeleteDialog } from "./customer-delete-dialog";
 import { SaveFilterDialog } from "./save-filter-dialog";
 import { SortableTableBody } from "./dnd/sortable-table-body";
 import { SortableCustomerRow } from "./dnd/sortable-customer-row";
+import { CustomerTableSkeleton } from "./customer-table-skeleton";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { UserX } from "lucide-react";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
@@ -69,6 +73,22 @@ interface CustomerTableProps {
    * Optional initial page size (10, 25, 50)
    */
   initialPageSize?: number;
+  /**
+   * Indicates table data loading state
+   */
+  isLoading?: boolean;
+  /**
+   * Indicates error state
+   */
+  isError?: boolean;
+  /**
+   * Optional error message or Error object
+   */
+  error?: string | Error | null;
+  /**
+   * Callback for retry button in error state
+   */
+  onRetry?: () => void;
 }
 
 /**
@@ -157,6 +177,10 @@ export function CustomerTable({
   initialSearch = "",
   initialSortKey,
   initialPageSize = 10,
+  isLoading = false,
+  isError = false,
+  error,
+  onRetry,
 }: CustomerTableProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -491,29 +515,56 @@ export function CustomerTable({
             </tr>
           </thead>
 
-          {/* Table Body */}
-          {displayedCustomers.length === 0 ? (
+          {/* Table Body States */}
+          {isError ? (
             <tbody className="divide-y divide-border/60">
               <tr>
-                <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <Search className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="font-medium text-sm text-foreground">No customers found</p>
-                    <p className="text-xs text-muted-foreground">
-                      No records matched your search and filter criteria.
-                    </p>
-                    {(debouncedSearch || activeFilterCount > 0) && (
-                      <button
-                        onClick={() => {
-                          setSearchTerm("");
-                          clearAllFilters();
-                        }}
-                        className="mt-2 text-xs font-semibold text-primary hover:underline"
-                      >
-                        Reset search and filters
-                      </button>
-                    )}
-                  </div>
+                <td colSpan={8} className="p-6">
+                  <ErrorState
+                    title="Failed to load customer records"
+                    message={
+                      typeof error === "string"
+                        ? error
+                        : error?.message ||
+                          "An unexpected error occurred while retrieving customer data. Please try again."
+                    }
+                    onRetry={onRetry}
+                  />
+                </td>
+              </tr>
+            </tbody>
+          ) : isLoading ? (
+            <CustomerTableSkeleton rowCount={pageSize} />
+          ) : displayedCustomers.length === 0 ? (
+            <tbody className="divide-y divide-border/60">
+              <tr>
+                <td colSpan={8} className="py-8">
+                  <EmptyState
+                    icon={debouncedSearch || activeFilterCount > 0 ? Search : UserX}
+                    title={
+                      debouncedSearch || activeFilterCount > 0
+                        ? "No matching customers found"
+                        : "No customers in your workspace"
+                    }
+                    description={
+                      debouncedSearch || activeFilterCount > 0
+                        ? "No customer records matched your search query or active filter criteria. Try clearing filters or revising your query."
+                        : "Get started by adding your first customer to track deals, contacts, and account metrics."
+                    }
+                    actionLabel={
+                      debouncedSearch || activeFilterCount > 0
+                        ? "Reset search & filters"
+                        : "Add First Customer"
+                    }
+                    onAction={
+                      debouncedSearch || activeFilterCount > 0
+                        ? () => {
+                            setSearchTerm("");
+                            clearAllFilters();
+                          }
+                        : openAddDialog
+                    }
+                  />
                 </td>
               </tr>
             </tbody>
