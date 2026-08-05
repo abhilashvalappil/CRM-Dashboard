@@ -2,12 +2,25 @@
 
 import React, { useState, useMemo } from "react";
 import { Customer, CustomerStatus } from "../types";
-import { MoreHorizontal, Mail, Phone, ExternalLink, Search, X } from "lucide-react";
+import {
+  MoreHorizontal,
+  Mail,
+  Phone,
+  ExternalLink,
+  Search,
+  X,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
+import { useSort, SortConfig } from "@/hooks/use-sort";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
+
+export type CustomerSortKey = "name" | "company" | "status" | "lastContact";
 
 interface CustomerTableProps {
   /**
@@ -22,6 +35,10 @@ interface CustomerTableProps {
    * Optional initial search term
    */
   initialSearch?: string;
+  /**
+   * Optional initial sort key
+   */
+  initialSortKey?: CustomerSortKey;
 }
 
 /**
@@ -52,13 +69,62 @@ function StatusBadge({ status }: { status: CustomerStatus }) {
 }
 
 /**
+ * SortableHeader Helper Component
+ * Renders header cell button with active sort direction indicator.
+ */
+interface SortableHeaderProps {
+  label: string;
+  sortKey: CustomerSortKey;
+  currentSort: SortConfig<CustomerSortKey>;
+  onSort: (key: CustomerSortKey) => void;
+}
+
+function SortableHeader({
+  label,
+  sortKey,
+  currentSort,
+  onSort,
+}: SortableHeaderProps) {
+  const isActive = currentSort.key === sortKey;
+  const isAsc = currentSort.order === "asc";
+
+  return (
+    <th scope="col" className="px-6 py-3.5 select-none">
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={cn(
+          "group inline-flex items-center gap-1.5 font-semibold text-xs uppercase tracking-wider transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 -mx-1 py-0.5",
+          isActive ? "text-foreground" : "text-muted-foreground"
+        )}
+        aria-label={`Sort by ${label} ${isActive ? (isAsc ? "descending" : "ascending") : "ascending"}`}
+      >
+        <span>{label}</span>
+        <span className="inline-flex items-center">
+          {isActive ? (
+            isAsc ? (
+              <ArrowUp className="h-3.5 w-3.5 text-primary shrink-0" />
+            ) : (
+              <ArrowDown className="h-3.5 w-3.5 text-primary shrink-0" />
+            )
+          ) : (
+            <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors shrink-0" />
+          )}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+/**
  * CustomerTable Component
- * Displays customer data with debounced search bar filtering across name, email, or company.
+ * Displays customer data with debounced search bar and column sorting (Name, Company, Status, Last Contact).
  */
 export function CustomerTable({
   data = mockCustomers,
   onCustomerSelect,
   initialSearch = "",
+  initialSortKey,
 }: CustomerTableProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const debouncedSearch = useDebounce(searchTerm, 300);
@@ -75,6 +141,18 @@ export function CustomerTable({
         customer.company.toLowerCase().includes(term)
     );
   }, [data, debouncedSearch]);
+
+  // Apply sorting using separated useSort hook logic
+  const {
+    sortedItems: displayedCustomers,
+    sortConfig,
+    requestSort,
+  } = useSort<Customer, CustomerSortKey>(filteredCustomers, {
+    initialKey: initialSortKey,
+    accessors: {
+      lastContact: (customer) => new Date(customer.lastContact).getTime(),
+    },
+  });
 
   // Helper to extract initials for avatar placeholder
   const getInitials = (name: string) => {
@@ -124,24 +202,36 @@ export function CustomerTable({
           {/* Table Header */}
           <thead className="bg-muted/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
             <tr>
-              <th scope="col" className="px-6 py-3.5">
-                Name
-              </th>
+              <SortableHeader
+                label="Name"
+                sortKey="name"
+                currentSort={sortConfig}
+                onSort={requestSort}
+              />
               <th scope="col" className="px-6 py-3.5">
                 Email
               </th>
               <th scope="col" className="px-6 py-3.5">
                 Phone
               </th>
-              <th scope="col" className="px-6 py-3.5">
-                Company
-              </th>
-              <th scope="col" className="px-6 py-3.5">
-                Status
-              </th>
-              <th scope="col" className="px-6 py-3.5">
-                Last Contact Date
-              </th>
+              <SortableHeader
+                label="Company"
+                sortKey="company"
+                currentSort={sortConfig}
+                onSort={requestSort}
+              />
+              <SortableHeader
+                label="Status"
+                sortKey="status"
+                currentSort={sortConfig}
+                onSort={requestSort}
+              />
+              <SortableHeader
+                label="Last Contact Date"
+                sortKey="lastContact"
+                currentSort={sortConfig}
+                onSort={requestSort}
+              />
               <th scope="col" className="px-6 py-3.5 text-right">
                 Actions
               </th>
@@ -150,7 +240,7 @@ export function CustomerTable({
 
           {/* Table Body */}
           <tbody className="divide-y divide-border/60">
-            {filteredCustomers.length === 0 ? (
+            {displayedCustomers.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2">
@@ -169,7 +259,7 @@ export function CustomerTable({
                 </td>
               </tr>
             ) : (
-              filteredCustomers.map((customer) => (
+              displayedCustomers.map((customer) => (
                 <tr
                   key={customer.id}
                   onClick={() => onCustomerSelect?.(customer)}
@@ -245,8 +335,13 @@ export function CustomerTable({
       {/* Footer Meta Summary */}
       <div className="flex items-center justify-between border-t border-border bg-muted/20 px-6 py-3 text-xs text-muted-foreground">
         <span>
-          Showing <strong className="font-semibold text-foreground">{filteredCustomers.length}</strong>
+          Showing <strong className="font-semibold text-foreground">{displayedCustomers.length}</strong>
           {debouncedSearch ? ` of ${data.length}` : ""} total customers
+          {sortConfig.key && (
+            <span className="ml-2 font-medium text-muted-foreground/80">
+              (Sorted by {sortConfig.key === "lastContact" ? "Last Contact" : sortConfig.key.charAt(0).toUpperCase() + sortConfig.key.slice(1)} {sortConfig.order === "asc" ? "↑" : "↓"})
+            </span>
+          )}
         </span>
         <span className="flex items-center gap-1">
           <ExternalLink className="h-3 w-3" /> Data live synced
