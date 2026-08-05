@@ -6,16 +6,18 @@ import {
   MoreHorizontal,
   Mail,
   Phone,
-  ExternalLink,
   Search,
   X,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useSort, SortConfig } from "@/hooks/use-sort";
+import { usePagination } from "@/hooks/use-pagination";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
@@ -39,6 +41,10 @@ interface CustomerTableProps {
    * Optional initial sort key
    */
   initialSortKey?: CustomerSortKey;
+  /**
+   * Optional initial page size (10, 25, 50)
+   */
+  initialPageSize?: number;
 }
 
 /**
@@ -118,13 +124,14 @@ function SortableHeader({
 
 /**
  * CustomerTable Component
- * Displays customer data with debounced search bar and column sorting (Name, Company, Status, Last Contact).
+ * Displays customer data with debounced search bar, column sorting, and client-side pagination (10, 25, 50 per page).
  */
 export function CustomerTable({
   data = mockCustomers,
   onCustomerSelect,
   initialSearch = "",
   initialSortKey,
+  initialPageSize = 10,
 }: CustomerTableProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const debouncedSearch = useDebounce(searchTerm, 300);
@@ -144,7 +151,7 @@ export function CustomerTable({
 
   // Apply sorting using separated useSort hook logic
   const {
-    sortedItems: displayedCustomers,
+    sortedItems,
     sortConfig,
     requestSort,
   } = useSort<Customer, CustomerSortKey>(filteredCustomers, {
@@ -152,6 +159,26 @@ export function CustomerTable({
     accessors: {
       lastContact: (customer) => new Date(customer.lastContact).getTime(),
     },
+  });
+
+  // Apply pagination using separated usePagination hook logic
+  const {
+    currentPage,
+    pageSize,
+    pageSizeOptions,
+    totalItems,
+    totalPages,
+    startIndex,
+    endIndex,
+    paginatedItems: displayedCustomers,
+    setPageSize,
+    goToNextPage,
+    goToPreviousPage,
+    canPreviousPage,
+    canNextPage,
+  } = usePagination<Customer>(sortedItems, {
+    initialPageSize,
+    pageSizeOptions: [10, 25, 50],
   });
 
   // Helper to extract initials for avatar placeholder
@@ -332,20 +359,62 @@ export function CustomerTable({
         </table>
       </div>
 
-      {/* Footer Meta Summary */}
-      <div className="flex items-center justify-between border-t border-border bg-muted/20 px-6 py-3 text-xs text-muted-foreground">
-        <span>
-          Showing <strong className="font-semibold text-foreground">{displayedCustomers.length}</strong>
-          {debouncedSearch ? ` of ${data.length}` : ""} total customers
-          {sortConfig.key && (
-            <span className="ml-2 font-medium text-muted-foreground/80">
-              (Sorted by {sortConfig.key === "lastContact" ? "Last Contact" : sortConfig.key.charAt(0).toUpperCase() + sortConfig.key.slice(1)} {sortConfig.order === "asc" ? "↑" : "↓"})
-            </span>
-          )}
-        </span>
-        <span className="flex items-center gap-1">
-          <ExternalLink className="h-3 w-3" /> Data live synced
-        </span>
+      {/* Pagination & Footer Controls */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border bg-muted/20 px-6 py-3.5 text-xs text-muted-foreground">
+        {/* Page Size Selector & Range Summary */}
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span>Rows per page</span>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
+              aria-label="Select rows per page"
+            >
+              {pageSizeOptions.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <span>
+            Showing <strong className="font-semibold text-foreground">{startIndex}</strong> - <strong className="font-semibold text-foreground">{endIndex}</strong> of <strong className="font-semibold text-foreground">{totalItems}</strong> customers
+            {sortConfig.key && (
+              <span className="ml-2 font-medium text-muted-foreground/80">
+                (Sorted by {sortConfig.key === "lastContact" ? "Last Contact" : sortConfig.key.charAt(0).toUpperCase() + sortConfig.key.slice(1)} {sortConfig.order === "asc" ? "↑" : "↓"})
+              </span>
+            )}
+          </span>
+        </div>
+
+        {/* Pagination Page Controls */}
+        <div className="flex items-center gap-2">
+          <span className="mr-2 font-medium">
+            Page <strong className="text-foreground">{currentPage}</strong> of <strong className="text-foreground">{totalPages}</strong>
+          </span>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={goToPreviousPage}
+              disabled={!canPreviousPage}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <button
+              onClick={goToNextPage}
+              disabled={!canNextPage}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Next page"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
