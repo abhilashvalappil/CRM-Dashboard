@@ -58,7 +58,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         </div>
 
         {/* Navigation Group Links */}
-        <nav className="space-y-6">
+        <nav className="space-y-6 overflow-y-auto">
           {sidebarNavGroups.map((group, groupIdx) => (
             <div key={groupIdx} className="space-y-1.5">
               <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">

@@ -62,6 +62,7 @@ function getInitials(name: string) {
 /**
  * Reusable Sortable Table Row Component
  * Integrates dnd-kit useSortable hook with smooth CSS transitions and a dedicated drag handle.
+ * Responsive: columns are progressively shown at sm/md/lg breakpoints.
  */
 export function SortableCustomerRow({
   customer,
@@ -112,46 +113,52 @@ export function SortableCustomerRow({
         </button>
       </td>
 
-      {/* 1. Name & Avatar */}
-      <td className="px-6 py-4 font-medium whitespace-nowrap">
+      {/* 1. Name & Avatar — always visible. Shows company as secondary line on mobile (md:hidden sub-text) */}
+      <td className="px-4 py-3.5 sm:px-6 sm:py-4 font-medium whitespace-nowrap">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/20">
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/20">
             {getInitials(customer.name)}
           </div>
-          <span className="font-semibold text-foreground group-hover:text-primary transition-colors">
-            {customer.name}
-          </span>
+          <div className="flex flex-col min-w-0">
+            <span className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+              {customer.name}
+            </span>
+            {/* Company shown as sub-line on mobile where the Company column is hidden */}
+            <span className="text-[11px] text-muted-foreground truncate md:hidden">
+              {customer.company}
+            </span>
+          </div>
         </div>
       </td>
 
-      {/* 2. Email */}
-      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+      {/* 2. Email — visible on sm+ */}
+      <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <Mail className="h-3.5 w-3.5 text-muted-foreground/70" />
-          <span>{customer.email}</span>
+          <Mail className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
+          <span className="truncate max-w-[160px]">{customer.email}</span>
         </div>
       </td>
 
-      {/* 3. Phone */}
-      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+      {/* 3. Phone — visible on md+ */}
+      <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <Phone className="h-3.5 w-3.5 text-muted-foreground/70" />
+          <Phone className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
           <span>{customer.phone}</span>
         </div>
       </td>
 
-      {/* 4. Company */}
-      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
+      {/* 4. Company — visible on md+ */}
+      <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
         {customer.company}
       </td>
 
-      {/* 5. Status */}
-      <td className="px-6 py-4 whitespace-nowrap">
+      {/* 5. Status — always visible */}
+      <td className="px-4 py-3.5 sm:px-6 sm:py-4 whitespace-nowrap">
         <StatusBadge status={customer.status} />
       </td>
 
-      {/* 6. Last Contact Date */}
-      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+      {/* 6. Last Contact Date — visible on lg+ */}
+      <td className="hidden lg:table-cell px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
         {new Date(customer.lastContact).toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
@@ -159,9 +166,9 @@ export function SortableCustomerRow({
         })}
       </td>
 
-      {/* 7. Action Buttons */}
-      <td className="px-6 py-4 whitespace-nowrap text-right">
-        <div className="flex items-center justify-end gap-1">
+      {/* 7. Action Buttons — always visible */}
+      <td className="px-3 py-3.5 sm:px-6 sm:py-4 whitespace-nowrap text-right">
+        <div className="flex items-center justify-end gap-0.5 sm:gap-1">
           {/* View Details */}
           <button
             type="button"

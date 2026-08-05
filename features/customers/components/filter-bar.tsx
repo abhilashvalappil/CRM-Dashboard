@@ -81,9 +81,9 @@ export function FilterBar({
         </button>
       )}
 
-      {/* Visual Indicator Summary Pill when filters are active */}
+      {/* Visual Indicator Summary Pill when filters are active — hidden on mobile, shown on sm+ */}
       {activeFilterCount > 0 && (
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-medium text-primary">
+        <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-medium text-primary">
           <Filter className="h-3 w-3 animate-pulse" />
           <span>{activeFilterCount} active filter{activeFilterCount > 1 ? "s" : ""} applied</span>
         </div>

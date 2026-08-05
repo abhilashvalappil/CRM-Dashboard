@@ -127,6 +127,7 @@ interface SortableHeaderProps {
   sortKey: CustomerSortKey;
   currentSort: SortConfig<CustomerSortKey>;
   onSort: (key: CustomerSortKey) => void;
+  className?: string;
 }
 
 function SortableHeader({
@@ -134,12 +135,13 @@ function SortableHeader({
   sortKey,
   currentSort,
   onSort,
+  className,
 }: SortableHeaderProps) {
   const isActive = currentSort.key === sortKey;
   const isAsc = currentSort.order === "asc";
 
   return (
-    <th scope="col" className="px-6 py-3.5 select-none">
+    <th scope="col" className={cn("select-none", className ?? "px-6 py-3.5")}>
       <button
         type="button"
         onClick={() => onSort(sortKey)}
@@ -351,77 +353,79 @@ export function CustomerTable({
   return (
     <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       {/* Debounced Search & Advanced Filter Controls Header */}
-      <div className="flex flex-col gap-4 p-4 border-b border-border bg-card">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-            {/* Search Input */}
-            <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search by name, email, or company..."
-                className="w-full rounded-lg border border-input bg-background pl-9 pr-8 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Clear search"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Active Filters Visual Count Indicator Badge */}
-            {activeFilterCount > 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-semibold text-primary">
-                <Filter className="h-3.5 w-3.5" />
-                <span>{activeFilterCount} Active Filter{activeFilterCount > 1 ? "s" : ""}</span>
-              </div>
+      <div className="flex flex-col gap-3 p-3 sm:p-4 border-b border-border bg-card">
+        {/* Row 1: Search + Actions */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Search Input */}
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search customers..."
+              className="w-full rounded-lg border border-input bg-background pl-9 pr-8 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             )}
           </div>
 
-          {/* Add Customer Action & Result Count Info */}
-          <div className="flex items-center gap-3 self-end sm:self-center">
-            <button
-              type="button"
-              onClick={openAddDialog}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              <span>Add Customer</span>
-            </button>
-
-            <div className="text-xs text-muted-foreground flex items-center gap-2">
-              <span>
-                Found <strong className="font-semibold text-foreground">{totalItems}</strong> matching customer{totalItems !== 1 ? "s" : ""}
-              </span>
-              {(debouncedSearch || activeFilterCount > 0) && (
-                <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
-                  Filtered
-                </span>
-              )}
+          {/* Active Filters Badge — visible only when filters are on */}
+          {activeFilterCount > 0 && (
+            <div className="hidden sm:inline-flex items-center gap-1.5 shrink-0 rounded-md bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-semibold text-primary">
+              <Filter className="h-3.5 w-3.5" />
+              <span>{activeFilterCount} Filter{activeFilterCount > 1 ? "s" : ""}</span>
             </div>
-          </div>
+          )}
+
+          {/* Add Customer Button */}
+          <button
+            type="button"
+            onClick={openAddDialog}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 sm:px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Add Customer</span>
+          </button>
         </div>
 
-        {/* Filter Bar with Active Chips and Trigger */}
-        <FilterBar
-          appliedFilters={appliedFilters}
-          activeFilterCount={activeFilterCount}
-          onOpenSidebar={openSidebar}
-          onClearAll={handleClearAllWithPresetReset}
-          onRemoveField={removeFilterField}
-          savedPresets={savedPresets}
-          onSelectPreset={handleSelectPreset}
-          onDeletePreset={handleDeletePreset}
-          onOpenSaveDialog={() => setIsSaveFilterDialogOpen(true)}
-          activePresetId={activePresetId}
-        />
+        {/* Row 2: Result count + Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Result Count */}
+          <div className="text-xs text-muted-foreground flex items-center gap-2">
+            <span>
+              <strong className="font-semibold text-foreground">{totalItems}</strong>
+              <span className="hidden xs:inline"> customer{totalItems !== 1 ? "s" : ""}</span>
+            </span>
+            {(debouncedSearch || activeFilterCount > 0) && (
+              <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
+                Filtered
+              </span>
+            )}
+          </div>
+
+          {/* Filter Bar with Active Chips and Trigger */}
+          <FilterBar
+            appliedFilters={appliedFilters}
+            activeFilterCount={activeFilterCount}
+            onOpenSidebar={openSidebar}
+            onClearAll={handleClearAllWithPresetReset}
+            onRemoveField={removeFilterField}
+            savedPresets={savedPresets}
+            onSelectPreset={handleSelectPreset}
+            onDeletePreset={handleDeletePreset}
+            onOpenSaveDialog={() => setIsSaveFilterDialogOpen(true)}
+            activePresetId={activePresetId}
+          />
+        </div>
       </div>
 
       {/* Filter Sidebar Drawer */}
@@ -475,41 +479,53 @@ export function CustomerTable({
       {/* Scrollable Responsive Table Wrapper */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-foreground">
-          {/* Table Header */}
+          {/* Table Header — column visibility matches SortableCustomerRow breakpoints */}
           <thead className="bg-muted/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
             <tr>
+              {/* Drag Handle */}
               <th scope="col" className="w-10 px-3 py-3.5" aria-label="Drag Handle" />
+              {/* Name — always visible */}
               <SortableHeader
                 label="Name"
                 sortKey="name"
                 currentSort={sortConfig}
                 onSort={requestSort}
+                className="px-4 py-3.5 sm:px-6"
               />
-              <th scope="col" className="px-6 py-3.5">
+              {/* Email — sm+ */}
+              <th scope="col" className="hidden sm:table-cell px-6 py-3.5">
                 Email
               </th>
-              <th scope="col" className="px-6 py-3.5">
+              {/* Phone — md+ */}
+              <th scope="col" className="hidden md:table-cell px-6 py-3.5">
                 Phone
               </th>
+              {/* Company — md+ */}
               <SortableHeader
                 label="Company"
                 sortKey="company"
                 currentSort={sortConfig}
                 onSort={requestSort}
+                className="hidden md:table-cell px-6 py-3.5"
               />
+              {/* Status — always visible */}
               <SortableHeader
                 label="Status"
                 sortKey="status"
                 currentSort={sortConfig}
                 onSort={requestSort}
+                className="px-4 py-3.5 sm:px-6"
               />
+              {/* Last Contact — lg+ */}
               <SortableHeader
-                label="Last Contact Date"
+                label="Last Contact"
                 sortKey="lastContact"
                 currentSort={sortConfig}
                 onSort={requestSort}
+                className="hidden lg:table-cell px-6 py-3.5"
               />
-              <th scope="col" className="px-6 py-3.5 text-right">
+              {/* Actions — always visible */}
+              <th scope="col" className="px-3 py-3.5 sm:px-6 text-right">
                 Actions
               </th>
             </tr>
@@ -589,11 +605,11 @@ export function CustomerTable({
       </div>
 
       {/* Pagination & Footer Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border bg-muted/20 px-6 py-3.5 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-3 border-t border-border bg-muted/20 px-3 py-3 sm:px-6 sm:py-3.5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         {/* Page Size Selector & Range Summary */}
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2">
-            <span>Rows per page</span>
+            <span>Rows</span>
             <select
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
@@ -609,19 +625,19 @@ export function CustomerTable({
           </div>
 
           <span>
-            Showing <strong className="font-semibold text-foreground">{startIndex}</strong> - <strong className="font-semibold text-foreground">{endIndex}</strong> of <strong className="font-semibold text-foreground">{totalItems}</strong> customers
+            <strong className="font-semibold text-foreground">{startIndex}</strong>–<strong className="font-semibold text-foreground">{endIndex}</strong> of <strong className="font-semibold text-foreground">{totalItems}</strong>
             {sortConfig.key && (
-              <span className="ml-2 font-medium text-muted-foreground/80">
-                (Sorted by {sortConfig.key === "lastContact" ? "Last Contact" : sortConfig.key.charAt(0).toUpperCase() + sortConfig.key.slice(1)} {sortConfig.order === "asc" ? "↑" : "↓"})
+              <span className="hidden sm:inline ml-2 font-medium text-muted-foreground/80">
+                · Sorted by {sortConfig.key === "lastContact" ? "Last Contact" : sortConfig.key.charAt(0).toUpperCase() + sortConfig.key.slice(1)} {sortConfig.order === "asc" ? "↑" : "↓"}
               </span>
             )}
           </span>
         </div>
 
         {/* Pagination Page Controls */}
-        <div className="flex items-center gap-2">
-          <span className="mr-2 font-medium">
-            Page <strong className="text-foreground">{currentPage}</strong> of <strong className="text-foreground">{totalPages}</strong>
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          <span className="font-medium">
+            Page <strong className="text-foreground">{currentPage}</strong> / <strong className="text-foreground">{totalPages}</strong>
           </span>
 
           <div className="flex items-center gap-1">
