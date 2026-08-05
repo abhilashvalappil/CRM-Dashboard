@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useRef, useCallback } from "react";
 import { Plus, Download, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomerTable } from "@/features/customers/components/customer-table";
@@ -8,6 +10,18 @@ import { CustomerTable } from "@/features/customers/components/customer-table";
  * Renders the Customer Dashboard header actions and responsive CustomerTable component.
  */
 export default function CustomersPage() {
+  const addTriggerRef = useRef<(() => void) | null>(null);
+
+  const handleRegisterAddTrigger = useCallback((fn: () => void) => {
+    addTriggerRef.current = fn;
+  }, []);
+
+  const handleAddClick = () => {
+    if (addTriggerRef.current) {
+      addTriggerRef.current();
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -30,7 +44,7 @@ export default function CustomersPage() {
             <Download className="h-4 w-4" />
             <span>Export</span>
           </Button>
-          <Button size="sm" className="gap-2">
+          <Button size="sm" className="gap-2" onClick={handleAddClick}>
             <Plus className="h-4 w-4" />
             <span>Add Customer</span>
           </Button>
@@ -38,7 +52,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Responsive Customer Table Component */}
-      <CustomerTable />
+      <CustomerTable onRegisterAddTrigger={handleRegisterAddTrigger} />
     </div>
   );
 }

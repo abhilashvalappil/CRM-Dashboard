@@ -4,7 +4,6 @@ import React, { useState, useMemo, useEffect } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Customer, CustomerStatus } from "../types";
 import {
-  MoreHorizontal,
   Mail,
   Phone,
   Search,
@@ -16,6 +15,9 @@ import {
   ChevronRight,
   Filter,
   Eye,
+  Pencil,
+  Trash2,
+  UserPlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -23,9 +25,13 @@ import { useSort, SortConfig } from "@/hooks/use-sort";
 import { usePagination } from "@/hooks/use-pagination";
 import { useCustomerFilters } from "../hooks/use-customer-filters";
 import { useCustomerDetails } from "../hooks/use-customer-details";
+import { useCustomerCrud } from "../hooks/use-customer-crud";
+
 import { FilterBar } from "./filter-bar";
 import { FilterSidebar } from "./filter-sidebar";
 import { CustomerDetailsDialog } from "./customer-details-dialog";
+import { CustomerFormDialog } from "./customer-form-dialog";
+import { CustomerDeleteDialog } from "./customer-delete-dialog";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
@@ -41,6 +47,10 @@ interface CustomerTableProps {
    * Callback fired when clicking a row action
    */
   onCustomerSelect?: (customer: Customer) => void;
+  /**
+   * External trigger callback to register Add Customer action
+   */
+  onRegisterAddTrigger?: (triggerFn: () => void) => void;
   /**
    * Optional initial search term
    */
@@ -132,11 +142,12 @@ function SortableHeader({
 
 /**
  * CustomerTable Component
- * Displays customer data with URL-persistent debounced search bar, advanced multi-criteria filters, column sorting, client-side pagination, and row-click customer details modal.
+ * Displays customer data with URL-persistent debounced search bar, advanced multi-criteria filters, column sorting, client-side pagination, and full Customer CRUD modals.
  */
 export function CustomerTable({
   data = mockCustomers,
   onCustomerSelect,
+  onRegisterAddTrigger,
   initialSearch = "",
   initialSortKey,
   initialPageSize = 10,
@@ -145,7 +156,31 @@ export function CustomerTable({
   const router = useRouter();
   const pathname = usePathname();
 
-  // 0. Customer Details Modal Hook Integration
+  // 0. Customer CRUD Hook Integration
+  const {
+    customers,
+    isFormOpen,
+    editingCustomer,
+    isSubmitting,
+    openAddDialog,
+    openEditDialog,
+    closeFormDialog,
+    handleSubmitForm,
+    isDeleteOpen,
+    deletingCustomer,
+    openDeleteDialog,
+    closeDeleteDialog,
+    handleConfirmDelete,
+  } = useCustomerCrud(data);
+
+  // Register external Add Customer trigger if callback is provided
+  useEffect(() => {
+    if (onRegisterAddTrigger) {
+      onRegisterAddTrigger(openAddDialog);
+    }
+  }, [onRegisterAddTrigger, openAddDialog]);
+
+  // Customer Details Modal Hook Integration
   const {
     selectedCustomer,
     isOpen: isDetailsOpen,
@@ -181,15 +216,15 @@ export function CustomerTable({
   // 1. Debounced Search Filter
   const searchedCustomers = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
-    if (!term) return data;
+    if (!term) return customers;
 
-    return data.filter(
+    return customers.filter(
       (customer) =>
         customer.name.toLowerCase().includes(term) ||
         customer.email.toLowerCase().includes(term) ||
         customer.company.toLowerCase().includes(term)
     );
-  }, [data, debouncedSearch]);
+  }, [customers, debouncedSearch]);
 
   // 2. Advanced Filters Hook Integration with search term context
   const {
@@ -286,16 +321,27 @@ export function CustomerTable({
             )}
           </div>
 
-          {/* Result Count Info */}
-          <div className="text-xs text-muted-foreground self-end sm:self-center flex items-center gap-2">
-            <span>
-              Found <strong className="font-semibold text-foreground">{totalItems}</strong> matching customer{totalItems !== 1 ? "s" : ""}
-            </span>
-            {(debouncedSearch || activeFilterCount > 0) && (
-              <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
-                Filtered
+          {/* Add Customer Action & Result Count Info */}
+          <div className="flex items-center gap-3 self-end sm:self-center">
+            <button
+              type="button"
+              onClick={openAddDialog}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Add Customer</span>
+            </button>
+
+            <div className="text-xs text-muted-foreground flex items-center gap-2">
+              <span>
+                Found <strong className="font-semibold text-foreground">{totalItems}</strong> matching customer{totalItems !== 1 ? "s" : ""}
               </span>
-            )}
+              {(debouncedSearch || activeFilterCount > 0) && (
+                <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
+                  Filtered
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -325,6 +371,23 @@ export function CustomerTable({
         customer={selectedCustomer}
         isOpen={isDetailsOpen}
         onClose={closeCustomerDetails}
+      />
+
+      {/* Customer Add / Edit Reusable Form Dialog */}
+      <CustomerFormDialog
+        isOpen={isFormOpen}
+        onClose={closeFormDialog}
+        onSubmit={handleSubmitForm}
+        initialData={editingCustomer}
+        isSubmitting={isSubmitting}
+      />
+
+      {/* Customer Delete Reusable Confirmation Dialog */}
+      <CustomerDeleteDialog
+        isOpen={isDeleteOpen}
+        onClose={closeDeleteDialog}
+        onConfirm={handleConfirmDelete}
+        customer={deletingCustomer}
       />
 
       {/* Scrollable Responsive Table Wrapper */}
@@ -448,18 +511,51 @@ export function CustomerTable({
                     })}
                   </td>
 
-                  {/* Actions */}
+                  {/* Actions (View, Edit, Delete) */}
                   <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRowClick(customer);
-                      }}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-label={`View details for ${customer.name}`}
-                    >
-                      <Eye className="h-4 w-4 text-muted-foreground/80 group-hover:text-primary transition-colors" />
-                    </button>
+                    <div className="flex items-center justify-end gap-1">
+                      {/* View Details */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRowClick(customer);
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={`View details for ${customer.name}`}
+                        title="View details"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+
+                      {/* Edit Customer */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditDialog(customer);
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={`Edit ${customer.name}`}
+                        title="Edit customer"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+
+                      {/* Delete Customer */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openDeleteDialog(customer);
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={`Delete ${customer.name}`}
+                        title="Delete customer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
