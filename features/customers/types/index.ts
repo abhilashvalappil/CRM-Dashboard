@@ -10,5 +10,5 @@ export interface Customer {
   value?: number;
   lastContact: string;
   avatarUrl?: string;
+  notes?: string;
 }
-

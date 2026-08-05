@@ -15,14 +15,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  Eye,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useSort, SortConfig } from "@/hooks/use-sort";
 import { usePagination } from "@/hooks/use-pagination";
 import { useCustomerFilters } from "../hooks/use-customer-filters";
+import { useCustomerDetails } from "../hooks/use-customer-details";
 import { FilterBar } from "./filter-bar";
 import { FilterSidebar } from "./filter-sidebar";
+import { CustomerDetailsDialog } from "./customer-details-dialog";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
@@ -129,7 +132,7 @@ function SortableHeader({
 
 /**
  * CustomerTable Component
- * Displays customer data with URL-persistent debounced search bar, advanced multi-criteria filters, column sorting, and client-side pagination.
+ * Displays customer data with URL-persistent debounced search bar, advanced multi-criteria filters, column sorting, client-side pagination, and row-click customer details modal.
  */
 export function CustomerTable({
   data = mockCustomers,
@@ -141,6 +144,19 @@ export function CustomerTable({
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+
+  // 0. Customer Details Modal Hook Integration
+  const {
+    selectedCustomer,
+    isOpen: isDetailsOpen,
+    openCustomerDetails,
+    closeCustomerDetails,
+  } = useCustomerDetails();
+
+  const handleRowClick = (customer: Customer) => {
+    openCustomerDetails(customer);
+    onCustomerSelect?.(customer);
+  };
 
   // Initialize search term from URL query parameter if available
   const [searchTerm, setSearchTerm] = useState(
@@ -304,6 +320,13 @@ export function CustomerTable({
         availableCompanies={availableCompanies}
       />
 
+      {/* Customer Details Reusable Modal */}
+      <CustomerDetailsDialog
+        customer={selectedCustomer}
+        isOpen={isDetailsOpen}
+        onClose={closeCustomerDetails}
+      />
+
       {/* Scrollable Responsive Table Wrapper */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-foreground">
@@ -375,7 +398,7 @@ export function CustomerTable({
               displayedCustomers.map((customer) => (
                 <tr
                   key={customer.id}
-                  onClick={() => onCustomerSelect?.(customer)}
+                  onClick={() => handleRowClick(customer)}
                   className="group hover:bg-muted/30 transition-colors cursor-pointer"
                 >
                   {/* Name */}
@@ -430,12 +453,12 @@ export function CustomerTable({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        onCustomerSelect?.(customer);
+                        handleRowClick(customer);
                       }}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-label={`Actions for ${customer.name}`}
+                      aria-label={`View details for ${customer.name}`}
                     >
-                      <MoreHorizontal className="h-4 w-4" />
+                      <Eye className="h-4 w-4 text-muted-foreground/80 group-hover:text-primary transition-colors" />
                     </button>
                   </td>
                 </tr>
@@ -466,7 +489,7 @@ export function CustomerTable({
           </div>
 
           <span>
-            Showing <strong className="font-semibold text-foreground">{startIndex}</strong> - <strong className="font-semibold text-foreground">{totalItems}</strong> of <strong className="font-semibold text-foreground">{totalItems}</strong> customers
+            Showing <strong className="font-semibold text-foreground">{startIndex}</strong> - <strong className="font-semibold text-foreground">{endIndex}</strong> of <strong className="font-semibold text-foreground">{totalItems}</strong> customers
             {sortConfig.key && (
               <span className="ml-2 font-medium text-muted-foreground/80">
                 (Sorted by {sortConfig.key === "lastContact" ? "Last Contact" : sortConfig.key.charAt(0).toUpperCase() + sortConfig.key.slice(1)} {sortConfig.order === "asc" ? "↑" : "↓"})
