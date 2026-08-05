@@ -1,0 +1,161 @@
+"use client";
+
+import React from "react";
+import { CustomerFilterState } from "../types/filter.types";
+import { Filter, X, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface FilterBarProps {
+  appliedFilters: CustomerFilterState;
+  activeFilterCount: number;
+  onOpenSidebar: () => void;
+  onClearAll: () => void;
+  onRemoveField: <K extends keyof CustomerFilterState>(
+    field: K,
+    valToRemove?: string
+  ) => void;
+}
+
+export function FilterBar({
+  appliedFilters,
+  activeFilterCount,
+  onOpenSidebar,
+  onClearAll,
+  onRemoveField,
+}: FilterBarProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      {/* Primary Filter Button with Visual Active Count Indicator */}
+      <button
+        type="button"
+        onClick={onOpenSidebar}
+        className={cn(
+          "relative inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          activeFilterCount > 0
+            ? "border-primary bg-primary/10 text-primary hover:bg-primary/20 ring-1 ring-primary/30"
+            : "border-input bg-background text-foreground hover:bg-accent"
+        )}
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" />
+        <span>Filters</span>
+        {activeFilterCount > 0 ? (
+          <span className="inline-flex items-center justify-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground shadow-xs animate-in zoom-in duration-150">
+            {activeFilterCount}
+          </span>
+        ) : (
+          <span className="text-[10px] text-muted-foreground font-normal">All</span>
+        )}
+      </button>
+
+      {/* Visual Indicator Summary Pill when filters are active */}
+      {activeFilterCount > 0 && (
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-medium text-primary">
+          <Filter className="h-3 w-3 animate-pulse" />
+          <span>{activeFilterCount} active filter{activeFilterCount > 1 ? "s" : ""} applied</span>
+        </div>
+      )}
+
+      {/* Active Filter Chips */}
+      {activeFilterCount > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Status Chips */}
+          {appliedFilters.status.map((st) => (
+            <span
+              key={`status-${st}`}
+              className="inline-flex items-center gap-1.5 rounded-md bg-secondary/80 px-2.5 py-1 text-xs font-medium text-secondary-foreground border border-border shadow-2xs hover:bg-secondary transition-colors"
+            >
+              <span>Status: <strong className="capitalize text-foreground">{st}</strong></span>
+              <button
+                type="button"
+                onClick={() => onRemoveField("status", st)}
+                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                aria-label={`Remove status filter ${st}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+
+          {/* Company Chips */}
+          {appliedFilters.companies.map((comp) => (
+            <span
+              key={`company-${comp}`}
+              className="inline-flex items-center gap-1.5 rounded-md bg-secondary/80 px-2.5 py-1 text-xs font-medium text-secondary-foreground border border-border shadow-2xs hover:bg-secondary transition-colors"
+            >
+              <span>Company: <strong className="text-foreground">{comp}</strong></span>
+              <button
+                type="button"
+                onClick={() => onRemoveField("companies", comp)}
+                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                aria-label={`Remove company filter ${comp}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+
+          {/* Date Range Chip */}
+          {(appliedFilters.dateRange.from || appliedFilters.dateRange.to) && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary/80 px-2.5 py-1 text-xs font-medium text-secondary-foreground border border-border shadow-2xs hover:bg-secondary transition-colors">
+              <span>
+                Date:{" "}
+                <strong className="text-foreground">
+                  {appliedFilters.dateRange.from || "Any"} to{" "}
+                  {appliedFilters.dateRange.to || "Any"}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onRemoveField("dateRange")}
+                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                aria-label="Remove date range filter"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
+          {/* Phone Chip */}
+          {appliedFilters.phone.trim() !== "" && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary/80 px-2.5 py-1 text-xs font-medium text-secondary-foreground border border-border shadow-2xs hover:bg-secondary transition-colors">
+              <span>Phone: <strong className="text-foreground">&quot;{appliedFilters.phone}&quot;</strong></span>
+              <button
+                type="button"
+                onClick={() => onRemoveField("phone")}
+                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                aria-label="Remove phone filter"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
+          {/* Email Chip */}
+          {appliedFilters.email.trim() !== "" && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary/80 px-2.5 py-1 text-xs font-medium text-secondary-foreground border border-border shadow-2xs hover:bg-secondary transition-colors">
+              <span>Email: <strong className="text-foreground">&quot;{appliedFilters.email}&quot;</strong></span>
+              <button
+                type="button"
+                onClick={() => onRemoveField("email")}
+                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                aria-label="Remove email filter"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
+          {/* Clear All Link/Button */}
+          <button
+            type="button"
+            onClick={onClearAll}
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors px-1.5 py-0.5 ml-0.5"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Reset filters</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
