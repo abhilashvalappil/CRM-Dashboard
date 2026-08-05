@@ -28,6 +28,7 @@ import { useCustomerDetails } from "../hooks/use-customer-details";
 import { useCustomerCrud } from "../hooks/use-customer-crud";
 import { useSavedFilters } from "../hooks/use-saved-filters";
 import { useCustomerDnd } from "../hooks/use-customer-dnd";
+import { useCustomerData } from "../hooks/use-customer-data";
 import { SavedFilterPreset } from "../types/saved-filter.types";
 
 import { FilterBar } from "./filter-bar";
@@ -46,11 +47,15 @@ import { UserX } from "lucide-react";
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
 
+/** Sentinel used to detect when no external data prop was provided. */
+const DATA_NOT_PROVIDED = undefined;
+
 export type CustomerSortKey = "name" | "company" | "status" | "lastContact";
 
 interface CustomerTableProps {
   /**
-   * Optional custom data array. Defaults to mockCustomers if omitted.
+   * Optional custom data array.
+   * When omitted the component fetches data via useCustomerData (async, with loading/error states).
    */
   data?: Customer[];
   /**
@@ -74,11 +79,13 @@ interface CustomerTableProps {
    */
   initialPageSize?: number;
   /**
-   * Indicates table data loading state
+   * Override the internal loading state.
+   * When omitted, loading state is derived from useCustomerData.
    */
   isLoading?: boolean;
   /**
-   * Indicates error state
+   * Override the internal error state.
+   * When omitted, error state is derived from useCustomerData.
    */
   isError?: boolean;
   /**
@@ -86,7 +93,8 @@ interface CustomerTableProps {
    */
   error?: string | Error | null;
   /**
-   * Callback for retry button in error state
+   * Callback for retry button in error state.
+   * When omitted, the internal retry from useCustomerData is used.
    */
   onRetry?: () => void;
 }
@@ -173,17 +181,32 @@ function SortableHeader({
  * Displays customer data with URL-persistent debounced search bar, advanced multi-criteria filters, column sorting, client-side pagination, and full Customer CRUD modals.
  */
 export function CustomerTable({
-  data = mockCustomers,
+  data: externalData = DATA_NOT_PROVIDED,
   onCustomerSelect,
   onRegisterAddTrigger,
   initialSearch = "",
   initialSortKey,
   initialPageSize = 10,
-  isLoading = false,
-  isError = false,
-  error,
-  onRetry,
+  isLoading: isLoadingProp,
+  isError: isErrorProp,
+  error: errorProp,
+  onRetry: onRetryProp,
 }: CustomerTableProps) {
+  // When no external data is provided, drive state from the async hook.
+  // External props always take precedence so parent components retain full control.
+  const {
+    data: hookData,
+    isLoading: hookLoading,
+    isError: hookError,
+    error: hookErrorMsg,
+    retry: hookRetry,
+  } = useCustomerData();
+
+  const data = externalData ?? hookData;
+  const isLoading = isLoadingProp ?? hookLoading;
+  const isError = isErrorProp ?? hookError;
+  const error = errorProp ?? hookErrorMsg;
+  const onRetry = onRetryProp ?? hookRetry;
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
