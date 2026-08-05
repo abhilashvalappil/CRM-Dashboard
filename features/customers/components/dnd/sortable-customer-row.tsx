@@ -1,0 +1,210 @@
+"use client";
+
+import React from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Customer, CustomerStatus } from "../../types";
+import {
+  GripVertical,
+  Mail,
+  Phone,
+  Eye,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface SortableCustomerRowProps {
+  customer: Customer;
+  onRowClick: (customer: Customer) => void;
+  onEdit: (customer: Customer) => void;
+  onDelete: (customer: Customer) => void;
+}
+
+/**
+ * StatusBadge Helper Component
+ */
+function StatusBadge({ status }: { status: CustomerStatus }) {
+  const isActive = status === "active";
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border transition-colors",
+        isActive
+          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+          : "bg-slate-500/15 text-slate-700 dark:text-slate-400 border-slate-500/20"
+      )}
+    >
+      <span
+        className={cn(
+          "mr-1.5 h-1.5 w-1.5 rounded-full",
+          isActive ? "bg-emerald-500" : "bg-slate-400"
+        )}
+      />
+      {isActive ? "Active" : "Inactive"}
+    </span>
+  );
+}
+
+/**
+ * Helper to extract initials for avatar placeholder
+ */
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+/**
+ * Reusable Sortable Table Row Component
+ * Integrates dnd-kit useSortable hook with smooth CSS transitions and a dedicated drag handle.
+ */
+export function SortableCustomerRow({
+  customer,
+  onRowClick,
+  onEdit,
+  onDelete,
+}: SortableCustomerRowProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: customer.id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : "auto",
+    position: isDragging ? "relative" : undefined,
+  };
+
+  return (
+    <tr
+      ref={setNodeRef}
+      style={style}
+      onClick={() => onRowClick(customer)}
+      className={cn(
+        "group transition-all cursor-pointer",
+        isDragging
+          ? "bg-primary/10 shadow-lg opacity-80 ring-2 ring-primary/40 rounded-lg"
+          : "hover:bg-muted/30"
+      )}
+    >
+      {/* 0. Dedicated Drag Handle Cell */}
+      <td className="px-3 py-4 whitespace-nowrap w-10">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/60 hover:text-foreground hover:bg-muted/80 cursor-grab active:cursor-grabbing transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          aria-label={`Drag to reorder ${customer.name}`}
+          title="Drag to reorder"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+      </td>
+
+      {/* 1. Name & Avatar */}
+      <td className="px-6 py-4 font-medium whitespace-nowrap">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/20">
+            {getInitials(customer.name)}
+          </div>
+          <span className="font-semibold text-foreground group-hover:text-primary transition-colors">
+            {customer.name}
+          </span>
+        </div>
+      </td>
+
+      {/* 2. Email */}
+      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5">
+          <Mail className="h-3.5 w-3.5 text-muted-foreground/70" />
+          <span>{customer.email}</span>
+        </div>
+      </td>
+
+      {/* 3. Phone */}
+      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5">
+          <Phone className="h-3.5 w-3.5 text-muted-foreground/70" />
+          <span>{customer.phone}</span>
+        </div>
+      </td>
+
+      {/* 4. Company */}
+      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
+        {customer.company}
+      </td>
+
+      {/* 5. Status */}
+      <td className="px-6 py-4 whitespace-nowrap">
+        <StatusBadge status={customer.status} />
+      </td>
+
+      {/* 6. Last Contact Date */}
+      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+        {new Date(customer.lastContact).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })}
+      </td>
+
+      {/* 7. Action Buttons */}
+      <td className="px-6 py-4 whitespace-nowrap text-right">
+        <div className="flex items-center justify-end gap-1">
+          {/* View Details */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRowClick(customer);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`View details for ${customer.name}`}
+            title="View details"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+
+          {/* Edit Customer */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(customer);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`Edit ${customer.name}`}
+            title="Edit customer"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+
+          {/* Delete Customer */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(customer);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`Delete ${customer.name}`}
+            title="Delete customer"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}

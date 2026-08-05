@@ -27,6 +27,7 @@ import { useCustomerFilters } from "../hooks/use-customer-filters";
 import { useCustomerDetails } from "../hooks/use-customer-details";
 import { useCustomerCrud } from "../hooks/use-customer-crud";
 import { useSavedFilters } from "../hooks/use-saved-filters";
+import { useCustomerDnd } from "../hooks/use-customer-dnd";
 import { SavedFilterPreset } from "../types/saved-filter.types";
 
 import { FilterBar } from "./filter-bar";
@@ -35,6 +36,8 @@ import { CustomerDetailsDialog } from "./customer-details-dialog";
 import { CustomerFormDialog } from "./customer-form-dialog";
 import { CustomerDeleteDialog } from "./customer-delete-dialog";
 import { SaveFilterDialog } from "./save-filter-dialog";
+import { SortableTableBody } from "./dnd/sortable-table-body";
+import { SortableCustomerRow } from "./dnd/sortable-customer-row";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
@@ -162,6 +165,7 @@ export function CustomerTable({
   // 0. Customer CRUD Hook Integration
   const {
     customers,
+    setCustomers,
     isFormOpen,
     editingCustomer,
     isSubmitting,
@@ -175,6 +179,9 @@ export function CustomerTable({
     closeDeleteDialog,
     handleConfirmDelete,
   } = useCustomerCrud(data);
+
+  // 0b. Drag and Drop Hook Integration
+  const { sensors, handleDragEnd } = useCustomerDnd(customers, setCustomers);
 
   // Register external Add Customer trigger if callback is provided
   useEffect(() => {
@@ -447,6 +454,7 @@ export function CustomerTable({
           {/* Table Header */}
           <thead className="bg-muted/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
             <tr>
+              <th scope="col" className="w-10 px-3 py-3.5" aria-label="Drag Handle" />
               <SortableHeader
                 label="Name"
                 sortKey="name"
@@ -484,10 +492,10 @@ export function CustomerTable({
           </thead>
 
           {/* Table Body */}
-          <tbody className="divide-y divide-border/60">
-            {displayedCustomers.length === 0 ? (
+          {displayedCustomers.length === 0 ? (
+            <tbody className="divide-y divide-border/60">
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <Search className="h-8 w-8 text-muted-foreground/40" />
                     <p className="font-medium text-sm text-foreground">No customers found</p>
@@ -508,110 +516,24 @@ export function CustomerTable({
                   </div>
                 </td>
               </tr>
-            ) : (
-              displayedCustomers.map((customer) => (
-                <tr
+            </tbody>
+          ) : (
+            <SortableTableBody
+              items={displayedCustomers.map((c) => c.id)}
+              sensors={sensors}
+              onDragEnd={handleDragEnd}
+            >
+              {displayedCustomers.map((customer) => (
+                <SortableCustomerRow
                   key={customer.id}
-                  onClick={() => handleRowClick(customer)}
-                  className="group hover:bg-muted/30 transition-colors cursor-pointer"
-                >
-                  {/* Name */}
-                  <td className="px-6 py-4 font-medium whitespace-nowrap">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs border border-primary/20">
-                        {getInitials(customer.name)}
-                      </div>
-                      <span className="font-semibold text-foreground group-hover:text-primary transition-colors">
-                        {customer.name}
-                      </span>
-                    </div>
-                  </td>
-
-                  {/* Email */}
-                  <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1.5">
-                      <Mail className="h-3.5 w-3.5 text-muted-foreground/70" />
-                      <span>{customer.email}</span>
-                    </div>
-                  </td>
-
-                  {/* Phone */}
-                  <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1.5">
-                      <Phone className="h-3.5 w-3.5 text-muted-foreground/70" />
-                      <span>{customer.phone}</span>
-                    </div>
-                  </td>
-
-                  {/* Company */}
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
-                    {customer.company}
-                  </td>
-
-                  {/* Status */}
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <StatusBadge status={customer.status} />
-                  </td>
-
-                  {/* Last Contact Date */}
-                  <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
-                    {new Date(customer.lastContact).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </td>
-
-                  {/* Actions (View, Edit, Delete) */}
-                  <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      {/* View Details */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRowClick(customer);
-                        }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-label={`View details for ${customer.name}`}
-                        title="View details"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-
-                      {/* Edit Customer */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openEditDialog(customer);
-                        }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-label={`Edit ${customer.name}`}
-                        title="Edit customer"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-
-                      {/* Delete Customer */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDeleteDialog(customer);
-                        }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-label={`Delete ${customer.name}`}
-                        title="Delete customer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
+                  customer={customer}
+                  onRowClick={handleRowClick}
+                  onEdit={openEditDialog}
+                  onDelete={openDeleteDialog}
+                />
+              ))}
+            </SortableTableBody>
+          )}
         </table>
       </div>
 

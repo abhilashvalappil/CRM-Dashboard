@@ -5,9 +5,27 @@ import { toast } from "sonner";
 import { Customer } from "../types";
 import { CustomerFormData } from "../schemas/customer.schema";
 import { mockCustomers } from "../data/mock-customers";
+import {
+  loadCustomerOrderFromLocalStorage,
+  saveCustomerOrderToLocalStorage,
+} from "./use-customer-dnd";
 
 export function useCustomerCrud(initialData: Customer[] = mockCustomers) {
-  const [customers, setCustomers] = useState<Customer[]>(initialData);
+  const [customers, setCustomers] = useState<Customer[]>(() =>
+    loadCustomerOrderFromLocalStorage(initialData)
+  );
+
+  // Sync mutations to localStorage
+  const updateCustomers = useCallback(
+    (updater: React.SetStateAction<Customer[]>) => {
+      setCustomers((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        saveCustomerOrderToLocalStorage(next);
+        return next;
+      });
+    },
+    []
+  );
 
   // Form Dialog state (Add / Edit)
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -63,7 +81,7 @@ export function useCustomerCrud(initialData: Customer[] = mockCustomers) {
             notes: formData.notes || "",
           };
 
-          setCustomers((prev) =>
+          updateCustomers((prev) =>
             prev.map((c) => (c.id === editingCustomer.id ? updatedCustomer : c))
           );
           toast.success(`Updated customer "${formData.name}" successfully.`);
@@ -81,7 +99,7 @@ export function useCustomerCrud(initialData: Customer[] = mockCustomers) {
             notes: formData.notes || "",
           };
 
-          setCustomers((prev) => [newCustomer, ...prev]);
+          updateCustomers((prev) => [newCustomer, ...prev]);
           toast.success(`Customer "${formData.name}" created successfully.`);
         }
 
@@ -92,7 +110,7 @@ export function useCustomerCrud(initialData: Customer[] = mockCustomers) {
         setIsSubmitting(false);
       }
     },
-    [editingCustomer, closeFormDialog]
+    [editingCustomer, closeFormDialog, updateCustomers]
   );
 
   // Confirm Delete Handler
@@ -101,13 +119,13 @@ export function useCustomerCrud(initialData: Customer[] = mockCustomers) {
 
     try {
       const customerName = deletingCustomer.name;
-      setCustomers((prev) => prev.filter((c) => c.id !== deletingCustomer.id));
+      updateCustomers((prev) => prev.filter((c) => c.id !== deletingCustomer.id));
       toast.success(`Customer "${customerName}" deleted successfully.`);
       closeDeleteDialog();
     } catch (err) {
       toast.error("Failed to delete customer. Please try again.");
     }
-  }, [deletingCustomer, closeDeleteDialog]);
+  }, [deletingCustomer, closeDeleteDialog, updateCustomers]);
 
   return {
     customers,
