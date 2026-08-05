@@ -26,12 +26,15 @@ import { usePagination } from "@/hooks/use-pagination";
 import { useCustomerFilters } from "../hooks/use-customer-filters";
 import { useCustomerDetails } from "../hooks/use-customer-details";
 import { useCustomerCrud } from "../hooks/use-customer-crud";
+import { useSavedFilters } from "../hooks/use-saved-filters";
+import { SavedFilterPreset } from "../types/saved-filter.types";
 
 import { FilterBar } from "./filter-bar";
 import { FilterSidebar } from "./filter-sidebar";
 import { CustomerDetailsDialog } from "./customer-details-dialog";
 import { CustomerFormDialog } from "./customer-form-dialog";
 import { CustomerDeleteDialog } from "./customer-delete-dialog";
+import { SaveFilterDialog } from "./save-filter-dialog";
 
 import { mockCustomers } from "../data/mock-customers";
 export { mockCustomers };
@@ -236,11 +239,41 @@ export function CustomerTable({
     closeSidebar,
     applyFilters,
     clearAllFilters,
+    applyPresetFilters,
     removeFilterField,
     activeFilterCount,
     filteredCustomers,
     availableCompanies,
   } = useCustomerFilters(searchedCustomers, { searchTerm: debouncedSearch });
+
+  // 2b. Saved Filters Hook & Modal Integration
+  const { savedPresets, savePreset, deletePreset } = useSavedFilters();
+  const [isSaveFilterDialogOpen, setIsSaveFilterDialogOpen] = useState(false);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+
+  const handleSavePreset = (name: string) => {
+    const newPreset = savePreset(name, appliedFilters);
+    if (newPreset) {
+      setActivePresetId(newPreset.id);
+    }
+  };
+
+  const handleSelectPreset = (preset: SavedFilterPreset) => {
+    applyPresetFilters(preset.filters);
+    setActivePresetId(preset.id);
+  };
+
+  const handleDeletePreset = (id: string) => {
+    deletePreset(id);
+    if (activePresetId === id) {
+      setActivePresetId(null);
+    }
+  };
+
+  const handleClearAllWithPresetReset = () => {
+    clearAllFilters();
+    setActivePresetId(null);
+  };
 
   // 3. Apply sorting using separated useSort hook logic
   const {
@@ -350,8 +383,13 @@ export function CustomerTable({
           appliedFilters={appliedFilters}
           activeFilterCount={activeFilterCount}
           onOpenSidebar={openSidebar}
-          onClearAll={clearAllFilters}
+          onClearAll={handleClearAllWithPresetReset}
           onRemoveField={removeFilterField}
+          savedPresets={savedPresets}
+          onSelectPreset={handleSelectPreset}
+          onDeletePreset={handleDeletePreset}
+          onOpenSaveDialog={() => setIsSaveFilterDialogOpen(true)}
+          activePresetId={activePresetId}
         />
       </div>
 
@@ -362,8 +400,21 @@ export function CustomerTable({
         draftFilters={draftFilters}
         onDraftFiltersChange={setDraftFilters}
         onApply={applyFilters}
-        onClear={clearAllFilters}
+        onClear={handleClearAllWithPresetReset}
         availableCompanies={availableCompanies}
+        savedPresets={savedPresets}
+        onSelectPreset={handleSelectPreset}
+        onDeletePreset={handleDeletePreset}
+        onOpenSaveDialog={() => setIsSaveFilterDialogOpen(true)}
+        activePresetId={activePresetId}
+      />
+
+      {/* Save Custom Filter Preset Modal */}
+      <SaveFilterDialog
+        isOpen={isSaveFilterDialogOpen}
+        onClose={() => setIsSaveFilterDialogOpen(false)}
+        onSave={handleSavePreset}
+        filters={appliedFilters}
       />
 
       {/* Customer Details Reusable Modal */}

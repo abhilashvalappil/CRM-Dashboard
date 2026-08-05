@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, Suspense } from "react";
 import { Plus, Download, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomerTable } from "@/features/customers/components/customer-table";
 
 /**
  * Customers Page View
- * Renders the Customer Dashboard header actions and responsive CustomerTable component.
+ * Renders the Customer Dashboard header actions and responsive CustomerTable component inside a Suspense boundary.
  */
 export default function CustomersPage() {
   const addTriggerRef = useRef<(() => void) | null>(null);
@@ -51,8 +51,19 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* Responsive Customer Table Component */}
-      <CustomerTable onRegisterAddTrigger={handleRegisterAddTrigger} />
+      {/* Responsive Customer Table Component wrapped in Suspense for useSearchParams */}
+      <Suspense
+        fallback={
+          <div className="flex h-64 w-full items-center justify-center rounded-xl border border-border bg-card">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <span>Loading customer database...</span>
+            </div>
+          </div>
+        }
+      >
+        <CustomerTable onRegisterAddTrigger={handleRegisterAddTrigger} />
+      </Suspense>
     </div>
   );
 }

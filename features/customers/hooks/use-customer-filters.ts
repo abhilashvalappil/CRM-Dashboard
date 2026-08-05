@@ -95,6 +95,16 @@ export function useCustomerFilters(
     updateUrlAndStorage(DEFAULT_CUSTOMER_FILTERS);
   }, [updateUrlAndStorage]);
 
+  // Apply a specific saved filter preset to both draft and applied states
+  const applyPresetFilters = useCallback(
+    (newFilters: CustomerFilterState) => {
+      setAppliedFilters(newFilters);
+      setDraftFilters(newFilters);
+      updateUrlAndStorage(newFilters);
+    },
+    [updateUrlAndStorage]
+  );
+
   // Remove a specific filter criterion and update URL / storage
   const removeFilterField = useCallback(
     <K extends keyof CustomerFilterState>(
@@ -166,6 +176,7 @@ export function useCustomerFilters(
     toggleSidebar,
     applyFilters,
     clearAllFilters,
+    applyPresetFilters,
     removeFilterField,
     activeFilterCount,
     filteredCustomers,

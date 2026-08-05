@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { CustomerFilterState } from "../types/filter.types";
+import { SavedFilterPreset } from "../types/saved-filter.types";
 import { CustomerStatus } from "../types";
 import {
   X,
@@ -15,6 +16,9 @@ import {
   Square,
   Search,
   RotateCcw,
+  Bookmark,
+  BookmarkPlus,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +30,11 @@ interface FilterSidebarProps {
   onApply: () => void;
   onClear: () => void;
   availableCompanies: string[];
+  savedPresets?: SavedFilterPreset[];
+  onSelectPreset?: (preset: SavedFilterPreset) => void;
+  onDeletePreset?: (id: string) => void;
+  onOpenSaveDialog?: () => void;
+  activePresetId?: string | null;
 }
 
 export function FilterSidebar({
@@ -36,6 +45,11 @@ export function FilterSidebar({
   onApply,
   onClear,
   availableCompanies,
+  savedPresets = [],
+  onSelectPreset,
+  onDeletePreset,
+  onOpenSaveDialog,
+  activePresetId,
 }: FilterSidebarProps) {
   const [companySearch, setCompanySearch] = useState("");
 
@@ -276,18 +290,83 @@ export function FilterSidebar({
               </div>
             </div>
 
+            {/* 6. Saved Filter Presets Section */}
+            {savedPresets.length > 0 && onSelectPreset && (
+              <>
+                <hr className="border-border/60" />
+                <div className="space-y-3">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <Bookmark className="h-3.5 w-3.5 text-primary" />
+                    <span>Saved Presets</span>
+                  </label>
+
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                    {savedPresets.map((preset) => {
+                      const isActive = activePresetId === preset.id;
+                      return (
+                        <div
+                          key={`sidebar-preset-${preset.id}`}
+                          className={cn(
+                            "group flex items-center justify-between px-3 py-2 rounded-lg border text-xs transition-colors cursor-pointer",
+                            isActive
+                              ? "border-primary bg-primary/10 text-primary font-medium"
+                              : "border-input bg-background hover:bg-accent text-foreground"
+                          )}
+                          onClick={() => {
+                            onSelectPreset(preset);
+                            onClose();
+                          }}
+                        >
+                          <div className="flex items-center gap-2 truncate pr-2">
+                            <Bookmark className="h-3.5 w-3.5 shrink-0 text-primary" />
+                            <span className="truncate">{preset.name}</span>
+                          </div>
+
+                          {onDeletePreset && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeletePreset(preset.id);
+                              }}
+                              className="rounded-md p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                              aria-label={`Delete preset ${preset.name}`}
+                              title="Delete preset"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
           </div>
 
           {/* Footer Actions */}
-          <div className="px-6 py-4 border-t border-border bg-muted/20 flex items-center justify-between gap-3">
+          <div className="px-6 py-4 border-t border-border bg-muted/20 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onClear}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-input bg-background px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Clear All</span>
+              <span>Clear</span>
             </button>
+
+            {onOpenSaveDialog && (
+              <button
+                type="button"
+                onClick={onOpenSaveDialog}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+              >
+                <BookmarkPlus className="h-3.5 w-3.5" />
+                <span>Save</span>
+              </button>
+            )}
 
             <button
               type="button"

@@ -2,7 +2,9 @@
 
 import React from "react";
 import { CustomerFilterState } from "../types/filter.types";
-import { Filter, X, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { SavedFilterPreset } from "../types/saved-filter.types";
+import { SavedFilterMenu } from "./saved-filter-menu";
+import { Filter, X, RotateCcw, SlidersHorizontal, BookmarkPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface FilterBarProps {
@@ -14,6 +16,11 @@ interface FilterBarProps {
     field: K,
     valToRemove?: string
   ) => void;
+  savedPresets?: SavedFilterPreset[];
+  onSelectPreset?: (preset: SavedFilterPreset) => void;
+  onDeletePreset?: (id: string) => void;
+  onOpenSaveDialog?: () => void;
+  activePresetId?: string | null;
 }
 
 export function FilterBar({
@@ -22,6 +29,11 @@ export function FilterBar({
   onOpenSidebar,
   onClearAll,
   onRemoveField,
+  savedPresets = [],
+  onSelectPreset,
+  onDeletePreset,
+  onOpenSaveDialog,
+  activePresetId,
 }: FilterBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
@@ -46,6 +58,28 @@ export function FilterBar({
           <span className="text-[10px] text-muted-foreground font-normal">All</span>
         )}
       </button>
+
+      {/* Saved Presets Dropdown Menu */}
+      {savedPresets.length > 0 && onSelectPreset && onDeletePreset && (
+        <SavedFilterMenu
+          presets={savedPresets}
+          onSelectPreset={onSelectPreset}
+          onDeletePreset={onDeletePreset}
+          activePresetId={activePresetId}
+        />
+      )}
+
+      {/* Save Active Filter Preset Button */}
+      {activeFilterCount > 0 && onOpenSaveDialog && (
+        <button
+          type="button"
+          onClick={onOpenSaveDialog}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shadow-xs"
+        >
+          <BookmarkPlus className="h-3.5 w-3.5" />
+          <span>Save Preset</span>
+        </button>
+      )}
 
       {/* Visual Indicator Summary Pill when filters are active */}
       {activeFilterCount > 0 && (
