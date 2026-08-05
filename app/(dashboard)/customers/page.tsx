@@ -27,28 +27,28 @@ export default function CustomersPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-5">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">
+      <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4 sm:pb-5">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             Customer Dashboard
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1 hidden sm:block">
             Manage client accounts, track contacts, and view lifetime account metrics.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <Button variant="outline" size="sm" className="gap-1.5">
             <Filter className="h-4 w-4" />
-            <span>Filter</span>
+            <span className="hidden sm:inline">Filter</span>
           </Button>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5">
             <Download className="h-4 w-4" />
-            <span>Export</span>
+            <span className="hidden sm:inline">Export</span>
           </Button>
-          <Button size="sm" className="gap-2" onClick={handleAddClick}>
+          <Button size="sm" className="gap-1.5" onClick={handleAddClick}>
             <Plus className="h-4 w-4" />
-            <span>Add Customer</span>
+            <span className="hidden sm:inline">Add Customer</span>
           </Button>
         </div>
       </div>
@@ -57,22 +57,22 @@ export default function CustomersPage() {
       <Suspense
         fallback={
           <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm animate-in fade-in duration-200">
-            <div className="flex items-center justify-between p-4 border-b border-border bg-card">
-              <Skeleton className="h-9 w-72 rounded-lg" />
-              <Skeleton className="h-9 w-32 rounded-lg" />
+            <div className="flex items-center gap-3 p-3 sm:p-4 border-b border-border bg-card">
+              <Skeleton className="h-9 flex-1 rounded-lg" />
+              <Skeleton className="h-9 w-9 rounded-lg shrink-0" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-foreground">
                 <thead className="bg-muted/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
                   <tr>
                     <th className="w-10 px-3 py-3.5" />
-                    <th className="px-6 py-3.5">Name</th>
-                    <th className="px-6 py-3.5">Email</th>
-                    <th className="px-6 py-3.5">Phone</th>
-                    <th className="px-6 py-3.5">Company</th>
-                    <th className="px-6 py-3.5">Status</th>
-                    <th className="px-6 py-3.5">Last Contact Date</th>
-                    <th className="px-6 py-3.5 text-right">Actions</th>
+                    <th className="px-4 py-3.5 sm:px-6">Name</th>
+                    <th className="hidden sm:table-cell px-6 py-3.5">Email</th>
+                    <th className="hidden md:table-cell px-6 py-3.5">Phone</th>
+                    <th className="hidden md:table-cell px-6 py-3.5">Company</th>
+                    <th className="px-4 py-3.5 sm:px-6">Status</th>
+                    <th className="hidden lg:table-cell px-6 py-3.5">Last Contact</th>
+                    <th className="px-3 py-3.5 sm:px-6 text-right">Actions</th>
                   </tr>
                 </thead>
                 <CustomerTableSkeleton rowCount={5} />
