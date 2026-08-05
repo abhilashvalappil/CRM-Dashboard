@@ -1,0 +1,44 @@
+import React from "react";
+import { Plus, Download, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CustomerTable } from "@/features/customers/components/customer-table";
+
+/**
+ * Customers Page View
+ * Renders the Customer Dashboard header actions and responsive CustomerTable component.
+ */
+export default function CustomersPage() {
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-5">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">
+            Customer Dashboard
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage client accounts, track contacts, and view lifetime account metrics.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-2">
+            <Filter className="h-4 w-4" />
+            <span>Filter</span>
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2">
+            <Download className="h-4 w-4" />
+            <span>Export</span>
+          </Button>
+          <Button size="sm" className="gap-2">
+            <Plus className="h-4 w-4" />
+            <span>Add Customer</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Responsive Customer Table Component */}
+      <CustomerTable />
+    </div>
+  );
+}
