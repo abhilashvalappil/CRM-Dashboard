@@ -30,16 +30,6 @@ export const sidebarNavGroups: NavGroup[] = [
   {
     groupLabel: "Overview",
     items: [
-      {
-        title: "Dashboard",
-        href: "/dashboard",
-        icon: LayoutDashboard,
-      },
-      {
-        title: "Reports",
-        href: "/reports",
-        icon: BarChart3,
-      },
     ],
   },
   {
@@ -49,35 +39,9 @@ export const sidebarNavGroups: NavGroup[] = [
         title: "Customers",
         href: "/customers",
         icon: Users,
-        badge: "128",
-      },
-      {
-        title: "Deals",
-        href: "/deals",
-        icon: Briefcase,
-        badge: "14",
-      },
-      {
-        title: "Leads",
-        href: "/leads",
-        icon: UserCheck,
-      },
-      {
-        title: "Tasks",
-        href: "/tasks",
-        icon: CheckSquare,
-        badge: "5",
+        // badge: "128",
       },
     ],
   },
-  {
-    groupLabel: "System",
-    items: [
-      {
-        title: "Settings",
-        href: "/settings",
-        icon: Settings,
-      },
-    ],
-  },
+  
 ];

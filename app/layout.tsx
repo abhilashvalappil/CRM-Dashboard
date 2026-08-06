@@ -30,7 +30,24 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster
+          position="bottom-right"
+          richColors
+          closeButton
+          duration={4000}
+          gap={8}
+          offset={20}
+          toastOptions={{
+            classNames: {
+              toast:
+                "text-sm font-medium rounded-xl shadow-lg border border-border",
+              title: "font-semibold",
+              description: "text-xs text-muted-foreground",
+              closeButton:
+                "rounded-lg hover:bg-muted transition-colors",
+            },
+          }}
+        />
       </body>
     </html>
   );
