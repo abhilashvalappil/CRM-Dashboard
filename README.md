@@ -1,36 +1,230 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Advanced CRM Dashboard
 
-## Getting Started
+A modern, responsive CRM Dashboard built with **Next.js 15**, **TypeScript**, **Tailwind CSS**, and **shadcn/ui**. The application focuses on customer management and demonstrates scalable frontend architecture, reusable components, clean code practices, and a feature-based project structure.
 
-First, run the development server:
+---
+
+## 🚀 Tech Stack
+
+- Next.js 15 (App Router)
+- React 19
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- TanStack Query
+- React Hook Form
+- Zod
+- dnd-kit
+- Lucide React
+
+---
+
+## ✨ Features
+
+### Customer Management
+
+- Customer listing
+- Customer Details Dialog
+- Add Customer
+- Edit Customer
+- Delete Customer
+- Form validation using React Hook Form & Zod
+
+### Search
+
+- Debounced search
+- Search by:
+  - Name
+  - Email
+  - Company
+
+### Sorting
+
+Sortable columns:
+
+- Name
+- Company
+- Status
+- Last Contact
+
+### Pagination
+
+- Client-side pagination
+- Configurable page size
+- Navigation controls
+
+### Advanced Filters
+
+- Status filter
+- Company filter
+- Date range filter
+- Phone filter
+- Email filter
+- Active filter count
+- Apply/Clear filters
+
+### Saved Filters
+
+- Save custom filter presets
+- Load saved filters
+- Delete saved filters
+- LocalStorage persistence
+
+### Drag & Drop
+
+- Reorder customer rows
+- Built with dnd-kit
+
+### Loading States
+
+- Loading skeleton
+- Empty state
+- Error state
+- Retry support
+
+### Responsive Design
+
+- Mobile-friendly layout
+- Responsive table
+- Responsive sidebar
+
+---
+
+## 📂 Folder Structure
+
+```
+app/
+components/
+config/
+constants/
+features/
+    customers/
+hooks/
+lib/
+types/
+```
+
+The project follows a **feature-based architecture**, keeping business logic, components, hooks, schemas, and types organized by domain.
+
+---
+
+## ⚙️ Installation
+
+Clone the repository:
+
+```bash
+git clone <repository-url>
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 📦 Available Scripts
 
-To learn more about Next.js, take a look at the following resources:
+Start development server
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Build production
 
-## Deploy on Vercel
+```bash
+npm run build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Start production server
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm start
+```
+
+Run lint
+
+```bash
+npm run lint
+```
+
+---
+
+## 🏗️ Architecture
+
+The application follows:
+
+- Feature-based architecture
+- Reusable UI components
+- Custom hooks
+- Separation of business logic and presentation
+- Scalable folder organization
+- Clean and maintainable code
+
+---
+
+## 🎯 Key Libraries
+
+| Library | Purpose |
+|----------|----------|
+| Next.js | Framework |
+| TypeScript | Type safety |
+| Tailwind CSS | Styling |
+| shadcn/ui | UI Components |
+| TanStack Query | Server State |
+| React Hook Form | Forms |
+| Zod | Validation |
+| dnd-kit | Drag & Drop |
+
+---
+
+## 📸 Screenshots
+
+You can add screenshots here.
+
+Example:
+
+```
+screenshots/
+    dashboard.png
+    filters.png
+    customer-details.png
+```
+
+---
+
+## 🔮 Future Improvements
+
+- Backend API integration
+- Authentication
+- Role-based access
+- Real database integration
+- Export to CSV/PDF
+- Dark mode
+- Unit & Integration tests
+
+---
+
+## 👨‍💻 Author
+
+**Abhilash**
+
+GitHub:
+https://github.com/abhilashvalappil
+
+LinkedIn:
+https://www.linkedin.com/in/abhilashv/
