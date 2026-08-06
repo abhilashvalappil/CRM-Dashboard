@@ -26,17 +26,18 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center text-center p-8 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive animate-in fade-in duration-200",
+        "flex flex-col items-center justify-center text-center p-8 rounded-xl border border-destructive/20 bg-destructive/5 animate-in fade-in duration-300",
         className
       )}
       role="alert"
+      aria-live="assertive"
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/10 border border-destructive/20 mb-3.5">
-        <AlertTriangle className="h-6 w-6 text-destructive" />
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 border border-destructive/20 mb-4 shadow-sm">
+        <AlertTriangle aria-hidden="true" className="h-7 w-7 text-destructive" />
       </div>
 
       <h3 className="text-sm font-bold tracking-tight text-foreground">{title}</h3>
-      <p className="mt-1 text-xs text-muted-foreground max-w-md leading-relaxed">
+      <p className="mt-1.5 text-xs text-muted-foreground max-w-md leading-relaxed">
         {message}
       </p>
 
@@ -44,9 +45,9 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3.5 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 active:scale-[0.97] transition-all duration-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
           <span>{retryLabel}</span>
         </button>
       )}
