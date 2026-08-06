@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { Customer } from "../types";
 import { CustomerFormData } from "../schemas/customer.schema";
@@ -11,10 +11,12 @@ import {
 } from "./use-customer-dnd";
 
 export function useCustomerCrud(initialData: Customer[] = mockCustomers) {
-  const [customers, setCustomers] = useState<Customer[]>(() =>
-    loadCustomerOrderFromLocalStorage(initialData)
-  );
+  const [customers, setCustomers] = useState<Customer[]>(initialData);
 
+useEffect(() => {
+  const orderedCustomers = loadCustomerOrderFromLocalStorage(initialData);
+  setCustomers(orderedCustomers);
+}, [initialData]);
   // Sync mutations to localStorage
   const updateCustomers = useCallback(
     (updater: React.SetStateAction<Customer[]>) => {

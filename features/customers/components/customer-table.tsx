@@ -39,6 +39,7 @@ import { CustomerDeleteDialog } from "./customer-delete-dialog";
 import { SaveFilterDialog } from "./save-filter-dialog";
 import { SortableTableBody } from "./dnd/sortable-table-body";
 import { SortableCustomerRow } from "./dnd/sortable-customer-row";
+import { DndContext, closestCenter } from "@dnd-kit/core";
 import { CustomerTableSkeleton } from "./customer-table-skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -374,29 +375,30 @@ export function CustomerTable({
   };
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow duration-200 hover:shadow-md">
       {/* Debounced Search & Advanced Filter Controls Header */}
-      <div className="flex flex-col gap-3 p-3 sm:p-4 border-b border-border bg-card">
+      <div className="flex flex-col gap-3 p-4 sm:p-5 border-b border-border bg-card">
         {/* Row 1: Search + Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div role="search" aria-label="Search customers" className="flex items-center gap-2 sm:gap-3">
           {/* Search Input */}
           <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <input
-              type="text"
+              type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search customers..."
-              className="w-full rounded-lg border border-input bg-background pl-9 pr-8 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+              placeholder="Search by name, email, or company..."
+              aria-label="Search customers"
+              className="w-full rounded-lg border border-input bg-background pl-9 pr-8 py-2 text-sm text-foreground placeholder:text-muted-foreground hover:border-ring/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-200"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-all duration-150"
                 aria-label="Clear search"
               >
-                <X className="h-3.5 w-3.5" />
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -404,7 +406,7 @@ export function CustomerTable({
           {/* Active Filters Badge — visible only when filters are on */}
           {activeFilterCount > 0 && (
             <div className="hidden sm:inline-flex items-center gap-1.5 shrink-0 rounded-md bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-semibold text-primary">
-              <Filter className="h-3.5 w-3.5" />
+              <Filter aria-hidden="true" className="h-3.5 w-3.5" />
               <span>{activeFilterCount} Filter{activeFilterCount > 1 ? "s" : ""}</span>
             </div>
           )}
@@ -413,9 +415,9 @@ export function CustomerTable({
           <button
             type="button"
             onClick={openAddDialog}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 sm:px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 sm:px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all duration-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <UserPlus className="h-3.5 w-3.5" />
+            <UserPlus aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Add Customer</span>
           </button>
         </div>
@@ -423,13 +425,18 @@ export function CustomerTable({
         {/* Row 2: Result count + Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Result Count */}
-          <div className="text-xs text-muted-foreground flex items-center gap-2">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="text-xs text-muted-foreground flex items-center gap-2"
+          >
             <span>
               <strong className="font-semibold text-foreground">{totalItems}</strong>
               <span className="hidden xs:inline"> customer{totalItems !== 1 ? "s" : ""}</span>
             </span>
             {(debouncedSearch || activeFilterCount > 0) && (
-              <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
+              <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                 Filtered
               </span>
             )}
@@ -501,26 +508,31 @@ export function CustomerTable({
 
       {/* Scrollable Responsive Table Wrapper */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-foreground">
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <table className="w-full text-left text-sm text-foreground">
           {/* Table Header — column visibility matches SortableCustomerRow breakpoints */}
-          <thead className="bg-muted/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
+          <thead className="bg-muted/40 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
             <tr>
               {/* Drag Handle */}
-              <th scope="col" className="w-10 px-3 py-3.5" aria-label="Drag Handle" />
+              <th scope="col" className="w-10 px-3 py-4" aria-label="Drag to reorder" />
               {/* Name — always visible */}
               <SortableHeader
                 label="Name"
                 sortKey="name"
                 currentSort={sortConfig}
                 onSort={requestSort}
-                className="px-4 py-3.5 sm:px-6"
+                className="px-4 py-4 sm:px-6"
               />
               {/* Email — sm+ */}
-              <th scope="col" className="hidden sm:table-cell px-6 py-3.5">
+              <th scope="col" className="hidden sm:table-cell px-6 py-4">
                 Email
               </th>
               {/* Phone — md+ */}
-              <th scope="col" className="hidden md:table-cell px-6 py-3.5">
+              <th scope="col" className="hidden md:table-cell px-6 py-4">
                 Phone
               </th>
               {/* Company — md+ */}
@@ -529,7 +541,7 @@ export function CustomerTable({
                 sortKey="company"
                 currentSort={sortConfig}
                 onSort={requestSort}
-                className="hidden md:table-cell px-6 py-3.5"
+                className="hidden md:table-cell px-6 py-4"
               />
               {/* Status — always visible */}
               <SortableHeader
@@ -537,7 +549,7 @@ export function CustomerTable({
                 sortKey="status"
                 currentSort={sortConfig}
                 onSort={requestSort}
-                className="px-4 py-3.5 sm:px-6"
+                className="px-4 py-4 sm:px-6"
               />
               {/* Last Contact — lg+ */}
               <SortableHeader
@@ -545,10 +557,10 @@ export function CustomerTable({
                 sortKey="lastContact"
                 currentSort={sortConfig}
                 onSort={requestSort}
-                className="hidden lg:table-cell px-6 py-3.5"
+                className="hidden lg:table-cell px-6 py-4"
               />
               {/* Actions — always visible */}
-              <th scope="col" className="px-3 py-3.5 sm:px-6 text-right">
+              <th scope="col" className="px-3 py-4 sm:px-6 text-right">
                 Actions
               </th>
             </tr>
@@ -610,8 +622,6 @@ export function CustomerTable({
           ) : (
             <SortableTableBody
               items={displayedCustomers.map((c) => c.id)}
-              sensors={sensors}
-              onDragEnd={handleDragEnd}
             >
               {displayedCustomers.map((customer) => (
                 <SortableCustomerRow
@@ -625,19 +635,22 @@ export function CustomerTable({
             </SortableTableBody>
           )}
         </table>
+        </DndContext>
       </div>
 
       {/* Pagination & Footer Controls */}
-      <div className="flex flex-col gap-3 border-t border-border bg-muted/20 px-3 py-3 sm:px-6 sm:py-3.5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t border-border bg-muted/20 px-4 py-3.5 sm:px-6 sm:py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         {/* Page Size Selector & Range Summary */}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2">
-            <span>Rows</span>
+            <label htmlFor="page-size-select" className="sr-only">Rows per page</label>
+            <span aria-hidden="true">Rows</span>
             <select
+              id="page-size-select"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
-              aria-label="Select rows per page"
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground hover:border-ring/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-200 cursor-pointer"
+              aria-label="Rows per page"
             >
               {pageSizeOptions.map((size) => (
                 <option key={size} value={size}>
@@ -663,25 +676,25 @@ export function CustomerTable({
             Page <strong className="text-foreground">{currentPage}</strong> / <strong className="text-foreground">{totalPages}</strong>
           </span>
 
-          <div className="flex items-center gap-1">
+          <nav aria-label="Pagination" className="flex items-center gap-1">
             <button
               onClick={goToPreviousPage}
               disabled={!canPreviousPage}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Previous page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground transition-all duration-200 hover:bg-muted hover:border-ring/40 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Go to previous page"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             </button>
 
             <button
               onClick={goToNextPage}
               disabled={!canNextPage}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Next page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground transition-all duration-200 hover:bg-muted hover:border-ring/40 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Go to next page"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </button>
-          </div>
+          </nav>
         </div>
       </div>
     </div>
